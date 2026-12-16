@@ -1,0 +1,211 @@
+/* ============================================================
+   Mood-to-Coffee Recommender — Main Stylesheet
+   ============================================================ */
+
+:root {
+  --coffee-brown: #4a2c2a; /* darker coffee brown */
+  --coffee-light: #6f4e37; /* coffee bean */
+  --coffee-cream: #f5e6d3; /* latte */
+  --coffee-dark: #2c1810; /* espresso */
+  --accent-green: #2e8b57;
+  --accent-red: #cd5c5c;
+  --text-dark: #2c1810;
+  --text-light: #f5f5dc;
+  --shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  --radius: 12px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(
+    135deg,
+    var(--coffee-cream) 0%,
+    #f5deb3 50%,
+    var(--coffee-light) 100%
+  );
+  min-height: 100vh;
+  color: var(--text-dark);
+  padding: 20px;
+}
+
+.container {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Header */
+header {
+  text-align: center;
+  padding: 30px 0;
+}
+
+header h1 {
+  font-size: 2.2rem;
+  color: var(--coffee-dark);
+  margin-bottom: 10px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.tagline {
+  font-size: 1rem;
+  color: var(--coffee-brown);
+  font-style: italic;
+}
+
+/* Stats Bar */
+.stats-bar {
+  display: flex;
+  justify-content: space-around;
+  background: white;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 20px 0;
+  box-shadow: var(--shadow);
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-number {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: var(--coffee-brown);
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Progress Bar */
+.progress-bar {
+  height: 8px;
+  background: #e0d5c1;
+  border-radius: 4px;
+  margin: 20px 0 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-green), var(--chai-light));
+  transition: width 0.4s ease;
+  border-radius: 4px;
+}
+
+.progress-text {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 20px;
+}
+
+/* Question Card */
+.quiz-section {
+  background: white;
+  border-radius: var(--radius);
+  padding: 40px 30px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.question-card h2 {
+  font-size: 1.4rem;
+  color: var(--chai-dark);
+  margin-bottom: 30px;
+  line-height: 1.4;
+}
+
+.answer-buttons {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Buttons */
+.btn {
+  padding: 12px 28px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-icon {
+  font-size: 1.2rem;
+}
+
+.btn-yes {
+  background: var(--accent-green);
+  color: white;
+}
+
+.btn-yes:hover {
+  background: #277549;
+}
+
+.btn-no {
+  background: var(--accent-red);
+  color: white;
+}
+
+.btn-no:hover {
+  background: #b84a4a;
+}
+
+.btn-primary {
+  background: var(--chai-brown);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--chai-dark);
+}
+
+.btn-secondary {
+  background: #666;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #444;
+}
+
+/* Result Section */
+.result-section {
+  background: white;
+  border-radius: var(--radius);
+  padding: 40px 30px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.result-card h2 {
+  color: var(--heading-color);
+}

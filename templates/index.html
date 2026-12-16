@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🍵 Mood-to-Coffee Recommender</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <header>
+        <h1>🍵 Mood-to-Coffee / Snack Recommender</h1>
+        <p class="tagline">
+          Annoyed by boring decision trees? So were we. Meet your new campus
+          craving oracle.
+        </p>
+      </header>
+
+      <!-- Stats Bar -->
+      <div class="stats-bar">
+        <div class="stat">
+          <span class="stat-number" id="totalCravings">0</span>
+          <span class="stat-label">Cravings Logged</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" id="treeHeight">0</span>
+          <span class="stat-label">Tree Depth</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" id="possibleCombos">0</span>
+          <span class="stat-label">Possible Combos</span>
+        </div>
+      </div>
+
+      <!-- Quiz Section -->
+      <div id="quizSection" class="quiz-section">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText">Question 1 of 5</div>
+
+        <div class="question-card" id="questionCard">
+          <h2 id="questionText"></h2>
+          <div class="answer-buttons">
+            <button class="btn btn-yes" onclick="answer(true)">
+              <span class="btn-icon">👍</span> Yes
+            </button>
+            <button class="btn btn-no" onclick="answer(false)">
+              <span class="btn-icon">👎</span> No
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Section (hidden initially) -->
+      <div id="resultSection" class="result-section hidden">
+        <div class="result-card">
+          <h2>🎯 Your Campus Craving Match</h2>
+          <div class="result-combo" id="resultCombo"></div>
+          <div class="result-mood" id="resultMood"></div>
+
+          <div class="quiz-path">
+            <h3>Your Journey:</h3>
+            <ol id="quizPath"></ol>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-primary" onclick="resetQuiz()">
+              🔄 Take It Again
+            </button>
+            <button class="btn btn-secondary" onclick="showLeaderboard()">
+              🏆 Leaderboard
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Section (hidden initially) -->
+      <div id="leaderboardSection" class="leaderboard-section hidden">
+        <div class="leaderboard-card">
+          <h2>🏆 Top Campus Cravings</h2>
+          <div id="leaderboardList"></div>
+          <button class="btn btn-secondary" onclick="backToQuiz()">
+            ← Back to Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // These questions are injected by Flask at runtime.
+      // The initial empty array is just for IDE safety — Flask replaces it.
+      const questions = [];
+    </script>
+
+    <!-- Flask injects the actual questions data here, OUTSIDE any <script> block -->
+    <script id="questions-data" type="application/json">
+      {{ questions | tojson }}
+    </script>
+
+    <script>
+      // ============================================================
+      // QUIZ STATE
+      // ============================================================
+      let currentQuestion = 0;
+      let answers = [];
+
+      // Load questions from the data script tag (avoids Jinja2 in main JS)
+      (function () {
+        const dataEl = document.getElementById("questions-data");
+        if (dataEl) {
+          // Replace the questions array with the real data
+          Object.assign(questions, JSON.parse(dataEl.textContent));
+        }
+      })();
+
+      // ============================================================
+      // INITIALIZATION
+      // ============================================================
+      document.addEventListener("DOMContentLoaded", () => {
+        loadStats();
+        showQuestion(0);
+      });
+
+      async function loadStats() {
+        try {
+          const res = await fetch("/api/stats");
+          const data = await res.json();
+          document.getElementById("totalCravings").textContent =
+            data.total_cravings || 0;
+          document.getElementById("treeHeight").textContent =
+            data.tree_height || 0;
+          document.getElementById("possibleCombos").textContent =
+            data.possible_combos || 0;
+        } catch (e) {
+          console.log("Stats load failed (server not running):", e);
+        }
+      }
+
+      // ============================================================
+      // QUIZ LOGIC
+      // ============================================================
+      function showQuestion(index) {
+        if (index >= questions.length) {
+          submitQuiz();
+          return;
+        }
+
+        currentQuestion = index;
+        const q = questions[index];
+        document.getElementById("questionText").textContent = q.question;
+        document.getElementById("progressFill").style.width =
+          `${(index / questions.length) * 100}%`;
+        document.getElementById("progressText").textContent =
+          `Question ${index + 1} of ${questions.length}`;
+      }
+
+      function answer(isYes) {
+        answers.push(isYes);
+        const q = questions[currentQuestion];
+        const nextIndex = isYes ? q.yes_next : q.no_next;
+
+        if (nextIndex !== null && nextIndex !== undefined) {
+          showQuestion(nextIndex);
+        } else {
+          // Reached a leaf node — submit
+          submitQuiz();
+        }
+      }
+
+      async function submitQuiz() {
+        // Determine mood category
+        let mood = "Unknown";
+        if (!answers[0]) mood = "Chill / Lazy";
+        else if (answers.length <= 2 && !answers[1])
+          mood = "Not Hungry Night Owl";
+        else mood = "Hungry Night Owl";
+
+        try {
+          const res = await fetch("/api/recommend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers, mood }),
+          });
+          const data = await res.json();
+          displayResult(data);
+        } catch (e) {
+          alert("Connection failed. Make sure the Flask server is running!");
+          console.error(e);
+        }
+      }
+
+      // ============================================================
+      // DISPLAY RESULTS
+      // ============================================================
+      function displayResult(data) {
+        document.getElementById("quizSection").classList.add("hidden");
+        document.getElementById("resultSection").classList.remove("hidden");
+
+        document.getElementById("resultCombo").textContent = data.combo;
+        document.getElementById("resultMood").textContent =
+          `Mood: ${data.mood}`;
+
+        // Build path
+        const pathList = document.getElementById("quizPath");
+        pathList.innerHTML = "";
+        data.path.forEach((q, i) => {
+          const li = document.createElement("li");
+          li.textContent = `${q} → ${data.answers[i]}`;
+          pathList.appendChild(li);
+        });
+
+        // Add final recommendation
+        const finalLi = document.createElement("li");
+        finalLi.className = "final-answer";
+        finalLi.textContent = `🎯 ${data.combo}`;
+        pathList.appendChild(finalLi);
+      }
+
+      function resetQuiz() {
+        answers = [];
+        currentQuestion = 0;
+        document.getElementById("quizSection").classList.remove("hidden");
+        document.getElementById("resultSection").classList.add("hidden");
+        document.getElementById("leaderboardSection").classList.add("hidden");
+        showQuestion(0);
+        loadStats();
+      }
+
+      // ============================================================
+      // LEADERBOARD
+      // ============================================================
+      async function showLeaderboard() {
+        document.getElementById("resultSection").classList.add("hidden");
+        document
+          .getElementById("leaderboardSection")
+          .classList.remove("hidden");
+
+        try {
+          const res = await fetch("/api/leaderboard?limit=10");
+          const data = await res.json();
+
+          const list = document.getElementById("leaderboardList");
+          list.innerHTML = "";
+
+          if (data.length === 0) {
+            list.innerHTML = "<p>No cravings logged yet. Be the first!</p>";
+            return;
+          }
+
+          data.forEach((item, index) => {
+            const div = document.createElement("div");
+            div.className = "leaderboard-item";
+            div.innerHTML = `
+                        <span class="rank">#${index + 1}</span>
+                        <span class="combo-name">${item.combo}</span>
+                        <span class="combo-mood">${item.mood}</span>
+                        <span class="combo-count">${item.count}x requested</span>
+                    `;
+            list.appendChild(div);
+          });
+        } catch (e) {
+          document.getElementById("leaderboardList").innerHTML =
+            "<p>Leaderboard not available (server not running).</p>";
+        }
+      }
+
+      function backToQuiz() {
+        document.getElementById("leaderboardSection").classList.add("hidden");
+        document.getElementById("quizSection").classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>
